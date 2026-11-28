@@ -1,0 +1,86 @@
+openapi: 3.1.0
+info:
+  title: RSS Feed Reader Subscription API
+  version: 1.0.0
+  description: Local API contract for adding and listing subscriptions in the MVP.
+servers:
+  - url: http://localhost:5151/api
+paths:
+  /subscriptions:
+    get:
+      operationId: listSubscriptions
+      summary: List subscriptions
+      responses:
+        "200":
+          description: Subscriptions in insertion order.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subscription"
+              example:
+                - url: https://example.com/feed.xml
+                  position: 0
+    post:
+      operationId: addSubscription
+      summary: Add a subscription
+      description: >
+        Adds non-whitespace URL text without checking its syntax or reachability.
+        Repeated values are separate list entries. The API does not retrieve the feed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddSubscriptionRequest"
+            example:
+              url: https://example.com/feed.xml
+      responses:
+        "201":
+          description: The subscription was added.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          description: The URL text is empty or whitespace-only.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+components:
+  schemas:
+    AddSubscriptionRequest:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          minLength: 1
+          pattern: '\S'
+          description: Non-whitespace text; no URL format or reachability check is performed.
+    Subscription:
+      type: object
+      required:
+        - url
+        - position
+      properties:
+        url:
+          type: string
+        position:
+          type: integer
+          minimum: 0
+    ProblemDetails:
+      type: object
+      description: Problem response for an empty or whitespace-only URL value.
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+          enum:
+            - 400
+        detail:
+          type: string

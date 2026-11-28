@@ -1,0 +1,74 @@
+@page "/"
+@inject SubscriptionApiClient SubscriptionApi
+
+<PageTitle>Subscriptions</PageTitle>
+
+<h1>Subscriptions</h1>
+
+<div>
+    <label for="feedUrl">Feed URL</label>
+    <input id="feedUrl" type="text" @bind="feedUrl" @bind:event="oninput" />
+    <button type="button" @onclick="AddSubscriptionAsync">Add subscription</button>
+</div>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p role="alert">@errorMessage</p>
+}
+
+<ul aria-label="Subscriptions">
+    @foreach (var subscription in subscriptions)
+    {
+        <li>@subscription.Url</li>
+    }
+</ul>
+
+@code {
+    private List<SubscriptionDto> subscriptions = [];
+    private string feedUrl = string.Empty;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var result = await SubscriptionApi.GetSubscriptionsAsync();
+            subscriptions = result.OrderBy(subscription => subscription.Position).ToList();
+        }
+        catch (HttpRequestException exception)
+        {
+            errorMessage = $"Unable to load subscriptions: {exception.Message}";
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            errorMessage = $"Unable to load subscriptions: {exception.Message}";
+        }
+    }
+
+    private async Task AddSubscriptionAsync()
+    {
+        errorMessage = null;
+
+        if (string.IsNullOrWhiteSpace(feedUrl))
+        {
+            errorMessage = "Enter a feed URL before adding it.";
+            return;
+        }
+
+        try
+        {
+            var addedSubscription = await SubscriptionApi.AddSubscriptionAsync(feedUrl);
+            subscriptions.Add(addedSubscription);
+            subscriptions.Sort((left, right) => left.Position.CompareTo(right.Position));
+            feedUrl = string.Empty;
+        }
+        catch (HttpRequestException exception)
+        {
+            errorMessage = $"Unable to add subscription: {exception.Message}";
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            errorMessage = $"Unable to add subscription: {exception.Message}";
+        }
+    }
+}
